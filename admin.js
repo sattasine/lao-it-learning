@@ -323,3 +323,46 @@ lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
   lessonForm.reset();
   document.getElementById("lessonOrder").value = 1;
 });
+// ================================
+// LOAD LESSONS
+// ================================
+
+async function loadLessons() {
+  if (!(await checkAdmin())) return;
+
+  lessonList.textContent = "ກຳລັງໂຫຼດບົດຮຽນ...";
+
+  const { data, error } = await supabaseClient
+    .from("learning_lessons")
+    .select(`
+      id,
+      title,
+      access_level,
+      sort_order,
+      learning_courses(title)
+    `)
+    .order("sort_order");
+
+  if (error) {
+    lessonList.textContent = "ໂຫຼດບົດຮຽນບໍ່ສຳເລັດ";
+    console.error(error);
+    return;
+  }
+
+  lessonList.replaceChildren();
+
+  data.forEach(lesson => {
+    const item = document.createElement("div");
+
+    item.textContent =
+      lesson.sort_order + ". " +
+      lesson.title + " | " +
+      lesson.access_level.toUpperCase();
+
+    lessonList.appendChild(item);
+  });
+
+  if (data.length === 0) {
+    lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
+  }
+}
