@@ -292,7 +292,12 @@ const lessonForm = document.getElementById("lessonForm");
 lessonForm.addEventListener("submit", async function(event) {
   event.preventDefault();
 
-  if (!(await checkAdmin())) return;
+  if (!(await checkAdmin())) {
+  lessonMessage.textContent = "ບັນຊີນີ້ບໍ່ມີສິດ Admin";
+  return;
+}
+
+lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
 
   const lessonData = {
     course_id: Number(lessonCourse.value),
