@@ -241,3 +241,45 @@ document
     });
 
   });
+
+// ================================
+// LESSON MANAGEMENT
+// ================================
+
+const lessonCourse = document.getElementById("lessonCourse");
+const lessonMessage = document.getElementById("lessonMessage");
+const lessonList = document.getElementById("lessonList");
+
+async function loadLessonCourses() {
+  if (!(await checkAdmin())) return;
+
+  const { data, error } = await supabaseClient
+    .from("learning_courses")
+    .select("id, title")
+    .eq("is_published", true)
+    .order("sort_order");
+
+  if (error) {
+    lessonMessage.textContent = "ໂຫຼດ Course ບໍ່ສຳເລັດ";
+    console.error(error);
+    return;
+  }
+
+  lessonCourse.replaceChildren();
+
+  const firstOption = document.createElement("option");
+  firstOption.value = "";
+  firstOption.textContent = "ເລືອກ Course";
+  lessonCourse.appendChild(firstOption);
+
+  data.forEach(course => {
+    const option = document.createElement("option");
+    option.value = course.id;
+    option.textContent = course.title;
+    lessonCourse.appendChild(option);
+  });
+
+  lessonMessage.textContent = "ໂຫຼດ Course ສຳເລັດ";
+}
+
+loadLessonCourses();
