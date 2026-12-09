@@ -325,9 +325,6 @@ lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
   lessonForm.reset();
   document.getElementById("lessonOrder").value = 1;
 });
-// ================================
-// LOAD LESSONS
-// ================================
 
 // ================================
 // LOAD LESSONS
@@ -341,12 +338,14 @@ async function loadLessons() {
   const { data, error } = await supabaseClient
     .from("learning_lessons")
     .select(`
-      id,
-      title,
-      access_level,
-      sort_order,
-      learning_courses(title)
-    `)
+  id,
+  course_id,
+  title,
+  content,
+  access_level,
+  sort_order,
+  learning_courses(title)
+`)
     .order("sort_order");
 
   if (error) {
@@ -370,17 +369,14 @@ async function loadLessons() {
     editBtn.textContent = "✏️ Edit";
 
     editBtn.addEventListener("click", function() {
-      document.getElementById("lessonId").value = lesson.id;
-      document.getElementById("lessonTitle").value = lesson.title;
-      document.getElementById("lessonAccess").value =
-        lesson.access_level;
-      document.getElementById("lessonOrder").value =
-        lesson.sort_order;
+     document.getElementById("lessonId").value = lesson.id;
+     document.getElementById("lessonTitle").value = lesson.title;
+     document.getElementById("lessonContent").value = lesson.content;
+     document.getElementById("lessonAccess").value = lesson.access_level;
+     document.getElementById("lessonOrder").value = lesson.sort_order;
 
-      lessonCourse.value =
-        lesson.learning_courses ? lessonCourse.value : "";
-
-      lessonMessage.textContent =
+    lessonCourse.value = String(lesson.course_id);
+    lessonMessage.textContent =
         "ກຳລັງແກ້ໄຂ: " + lesson.title;
 
       document.getElementById("lessonContent").focus();
