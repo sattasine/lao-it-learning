@@ -281,5 +281,40 @@ async function loadLessonCourses() {
 
   lessonMessage.textContent = "ໂຫຼດ Course ສຳເລັດ";
 }
-
 loadLessonCourses();
+
+// ================================
+// ADD LESSON
+// ================================
+
+const lessonForm = document.getElementById("lessonForm");
+
+lessonForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!(await checkAdmin())) return;
+
+  const lessonData = {
+    course_id: Number(lessonCourse.value),
+    title: document.getElementById("lessonTitle").value.trim(),
+    content: document.getElementById("lessonContent").value.trim(),
+    access_level: document.getElementById("lessonAccess").value,
+    sort_order: Number(document.getElementById("lessonOrder").value),
+    is_published: true
+  };
+
+  const { error } = await supabaseClient
+    .from("learning_lessons")
+    .insert(lessonData);
+
+  if (error) {
+    lessonMessage.textContent = "ບັນທຶກບໍ່ສຳເລັດ";
+    console.error(error);
+    return;
+  }
+
+  lessonMessage.textContent = "ບັນທຶກບົດຮຽນສຳເລັດ";
+
+  lessonForm.reset();
+  document.getElementById("lessonOrder").value = 1;
+});
