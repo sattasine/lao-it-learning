@@ -56,6 +56,64 @@
       <h2>ລາຍການສະໝັກ Premium</h2>
       <button id="refreshRequests">🔄 ໂຫຼດລາຍການ</button>
       <div id="requestList"></div>
+      
+<hr>
+
+<h2>📚 Lesson Management</h2>
+<p>ຈັດການບົດຮຽນ</p>
+
+<form id="lessonForm">
+
+  <input type="hidden" id="lessonId">
+
+  <label>Course</label>
+  <select id="lessonCourse" required>
+    <option value="">ເລືອກ Course</option>
+  </select>
+
+  <label>ຊື່ບົດຮຽນ</label>
+  <input
+    type="text"
+    id="lessonTitle"
+    placeholder="ຊື່ບົດຮຽນ"
+    required
+  >
+
+  <label>ເນື້ອຫາບົດຮຽນ</label>
+  <textarea
+    id="lessonContent"
+    rows="10"
+    placeholder="ປ້ອນເນື້ອຫາ..."
+    required
+  ></textarea>
+
+  <label>ສິດການເຂົ້າຮຽນ</label>
+  <select id="lessonAccess">
+    <option value="free">Free</option>
+    <option value="premium">Premium</option>
+  </select>
+
+  <label>ລຳດັບບົດຮຽນ</label>
+  <input
+    type="number"
+    id="lessonOrder"
+    min="1"
+    value="1"
+    required
+  >
+
+  <button type="submit">💾 ບັນທຶກບົດຮຽນ</button>
+  <button type="button" id="cancelLessonEdit">
+    ຍົກເລີກ
+  </button>
+
+</form>
+
+<p id="lessonMessage"></p>
+
+<h3>📖 ລາຍການບົດຮຽນ</h3>
+<div id="lessonList"></div>
+
     </section>
   </main>
 
