@@ -378,7 +378,33 @@ async function loadLessons() {
 
     const editBtn = document.createElement("button");
     editBtn.textContent = "✏️ Edit";
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "🗑️ Delete";
+    deleteBtn.addEventListener("click", async function() {
 
+  const confirmed = confirm(
+    "ທ່ານຕ້ອງການລຶບບົດຮຽນນີ້ບໍ?"
+  );
+
+  if (!confirmed) return;
+
+  if (!(await checkAdmin())) return;
+
+  const { error } = await supabaseClient
+    .from("learning_lessons")
+    .delete()
+    .eq("id", lesson.id);
+
+  if (error) {
+    lessonMessage.textContent = "ລຶບບໍ່ສຳເລັດ";
+    console.error(error);
+    return;
+  }
+
+  lessonMessage.textContent = "ລຶບບົດຮຽນສຳເລັດ";
+
+  await loadLessons();
+});
     editBtn.addEventListener("click", function() {
      document.getElementById("lessonId").value = lesson.id;
      document.getElementById("lessonTitle").value = lesson.title;
@@ -393,7 +419,7 @@ async function loadLessons() {
       document.getElementById("lessonContent").focus();
     });
 
-    item.append(info, editBtn);
+    item.append(info, editBtn, deleteBtn);
     lessonList.appendChild(item);
   });
 
