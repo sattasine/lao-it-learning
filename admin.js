@@ -366,3 +366,5 @@ async function loadLessons() {
     lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
   }
 }
+// ໂຫຼດລາຍການບົດຮຽນເມື່ອເຂົ້າ Admin
+loadLessons();
