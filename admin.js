@@ -329,6 +329,10 @@ lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
 // LOAD LESSONS
 // ================================
 
+// ================================
+// LOAD LESSONS
+// ================================
+
 async function loadLessons() {
   if (!(await checkAdmin())) return;
 
@@ -356,11 +360,33 @@ async function loadLessons() {
   data.forEach(lesson => {
     const item = document.createElement("div");
 
-    item.textContent =
+    const info = document.createElement("p");
+    info.textContent =
       lesson.sort_order + ". " +
       lesson.title + " | " +
       lesson.access_level.toUpperCase();
 
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "✏️ Edit";
+
+    editBtn.addEventListener("click", function() {
+      document.getElementById("lessonId").value = lesson.id;
+      document.getElementById("lessonTitle").value = lesson.title;
+      document.getElementById("lessonAccess").value =
+        lesson.access_level;
+      document.getElementById("lessonOrder").value =
+        lesson.sort_order;
+
+      lessonCourse.value =
+        lesson.learning_courses ? lessonCourse.value : "";
+
+      lessonMessage.textContent =
+        "ກຳລັງແກ້ໄຂ: " + lesson.title;
+
+      document.getElementById("lessonContent").focus();
+    });
+
+    item.append(info, editBtn);
     lessonList.appendChild(item);
   });
 
@@ -368,4 +394,3 @@ async function loadLessons() {
     lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
   }
 }
-
