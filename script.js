@@ -1433,6 +1433,8 @@ async function loginStudent() {
   showStudentDashboard(user);
 
   document.getElementById("authSection").style.display = "none";
+  // ກວດສອບສະຖານະ Premium
+await loadStudentPremiumStatus();
 }
 
 
@@ -1838,3 +1840,58 @@ window.showForgotPassword = async function() {
   message.textContent =
     "ສົ່ງລິ້ງໄປ Email ແລ້ວ. ກະລຸນາກວດກ່ອງຈົດໝາຍ.";
 };
+
+
+async function loadStudentPremiumStatus() {
+  const statusElement = document.getElementById("studentPremiumStatus");
+  const expiryElement = document.getElementById("studentPremiumExpiry");
+
+  if (!statusElement || !expiryElement) return;
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    statusElement.textContent = "ກະລຸນາ Login ກ່ອນ";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("premium_payment_requests")
+    .select("status, expires_at, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Premium status error:", error);
+    statusElement.textContent = "ກວດສອບສະຖານະບໍ່ສຳເລັດ";
+    return;
+  }
+
+  const now = new Date();
+
+  const active = data.find(item =>
+    item.status === "approved" &&
+    item.expires_at &&
+    new Date(item.expires_at) > now
+  );
+
+  const pending = data.find(item => item.status === "pending");
+  const expired = data.find(item => item.status === "approved");
+
+  if (active) {
+    statusElement.textContent = "✅ Premium Active";
+    expiryElement.textContent =
+      "ໝົດອາຍຸ: " +
+      new Date(active.expires_at).toLocaleDateString("lo-LA");
+  } else if (pending) {
+    statusElement.textContent = "⏳ ກຳລັງລໍຖ້າ Admin ກວດສອບ";
+    expiryElement.textContent = "";
+  } else if (expired) {
+    statusElement.textContent = "⚠️ Premium ໝົດອາຍຸແລ້ວ";
+    expiryElement.textContent = "";
+  } else {
+    statusElement.textContent = "Free — ຍັງບໍ່ໄດ້ສະໝັກ Premium";
+    expiryElement.textContent = "";
+  }
+}
