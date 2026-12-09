@@ -5,7 +5,6 @@ const adminPanel = document.getElementById("adminPanel");
 const requestList = document.getElementById("requestList");
 const refreshRequests = document.getElementById("refreshRequests");
 
-
 async function checkAdmin() {
   const { data: { user }, error } =
     await supabaseClient.auth.getUser();
@@ -202,7 +201,10 @@ adminLogoutBtn.addEventListener("click", async () => {
 refreshRequests.addEventListener("click", loadPremiumRequests);
 
 checkAdmin().then((isAdmin) => {
-  if (isAdmin) loadPremiumRequests();
+  if (isAdmin) {
+    loadPremiumRequests();
+    loadLessons();
+  }
 });
 window.filterRequests = function(status) {
   const cards = document.querySelectorAll(
@@ -366,5 +368,4 @@ async function loadLessons() {
     lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
   }
 }
-// ໂຫຼດລາຍການບົດຮຽນເມື່ອເຂົ້າ Admin
-loadLessons();
+
