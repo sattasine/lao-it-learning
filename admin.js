@@ -401,3 +401,5 @@ async function loadLessons() {
     lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
   }
 }
+// LOAD LESSONS WHEN ADMIN PAGE OPENS
+loadLessons();
