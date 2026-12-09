@@ -294,12 +294,9 @@ const lessonForm = document.getElementById("lessonForm");
 lessonForm.addEventListener("submit", async function(event) {
   event.preventDefault();
 
-  if (!(await checkAdmin())) {
-  lessonMessage.textContent = "ບັນຊີນີ້ບໍ່ມີສິດ Admin";
-  return;
-}
+  if (!(await checkAdmin())) return;
 
-lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
+  const lessonId = document.getElementById("lessonId").value;
 
   const lessonData = {
     course_id: Number(lessonCourse.value),
@@ -310,20 +307,34 @@ lessonMessage.textContent = "ກຳລັງບັນທຶກ...";
     is_published: true
   };
 
-  const { error } = await supabaseClient
-    .from("learning_lessons")
-    .insert(lessonData);
+  let result;
 
-  if (error) {
+  if (lessonId) {
+    result = await supabaseClient
+      .from("learning_lessons")
+      .update(lessonData)
+      .eq("id", lessonId);
+  } else {
+    result = await supabaseClient
+      .from("learning_lessons")
+      .insert(lessonData);
+  }
+
+  if (result.error) {
     lessonMessage.textContent = "ບັນທຶກບໍ່ສຳເລັດ";
-    console.error(error);
+    console.error(result.error);
     return;
   }
 
-  lessonMessage.textContent = "ບັນທຶກບົດຮຽນສຳເລັດ";
+  lessonMessage.textContent = lessonId
+    ? "ແກ້ໄຂບົດຮຽນສຳເລັດ"
+    : "ເພີ່ມບົດຮຽນສຳເລັດ";
 
   lessonForm.reset();
+  document.getElementById("lessonId").value = "";
   document.getElementById("lessonOrder").value = 1;
+
+  await loadLessons();
 });
 
 // ================================
