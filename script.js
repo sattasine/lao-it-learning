@@ -1843,6 +1843,7 @@ window.showForgotPassword = async function() {
 
 
 async function loadStudentPremiumStatus() {
+  console.log("Premium function started");
   const statusElement = document.getElementById("studentPremiumStatus");
   const expiryElement = document.getElementById("studentPremiumExpiry");
 
