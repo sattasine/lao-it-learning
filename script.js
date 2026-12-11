@@ -177,7 +177,7 @@ async function openCourseLessonsFromDB(courseId, courseTitle) {
   }
 
   const isPremiumUser = await hasActivePremium();
-
+  console.log("isPremiumUser:", isPremiumUser);
   const heading = document.createElement("h3");
   heading.textContent = "📚 ເລືອກບົດຮຽນ (" + lessons.length + " ບົດ)";
   bodyEl.appendChild(heading);
@@ -186,8 +186,7 @@ async function openCourseLessonsFromDB(courseId, courseTitle) {
   const viewer = document.createElement("div");
   viewer.className = "lesson-topic";
   viewer.style.display = "block";
-const isPremiumUser = await hasActivePremium();
-console.log("isPremiumUser:", isPremiumUser);
+
   lessons.forEach((lesson) => {
     const isPremiumLesson = lesson.access_level === "premium";
     const isLocked = isPremiumLesson && !isPremiumUser;
