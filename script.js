@@ -775,7 +775,12 @@ function showComputerLesson(id) {
 
   const selected = document.getElementById(id);
   const quiz = document.getElementById("computerQuiz");
-
+  const allQuizzes = document.querySelectorAll(
+  "#computerQuiz, #networkQuiz, #routerQuiz, #supportQuiz, #pythonQuiz, #webQuiz"
+);
+allQuizzes.forEach(function (quiz) {
+  quiz.style.display = "none";
+});
 if (quiz) {
   quiz.style.display = "none";
 }
@@ -1894,4 +1899,120 @@ async function loadStudentPremiumStatus() {
     statusElement.textContent = "Free — ຍັງບໍ່ໄດ້ສະໝັກ Premium";
     expiryElement.textContent = "";
   }
+}
+async function loadCoursesFromDB() {
+  const coursesContainer = document.querySelector("#courses .courses");
+  if (!coursesContainer) return;
+
+  const { data: courses, error } = await supabaseClient
+    .from("learning_courses")
+    .select("id, title, description, sort_order")
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("Error loading courses:", error.message);
+    return;
+  }
+
+  if (!courses || courses.length === 0) return;
+
+  coursesContainer.replaceChildren();
+
+  courses.forEach((course) => {
+    const article = document.createElement("article");
+
+    const h3 = document.createElement("h3");
+    h3.textContent = course.title;
+
+    const p = document.createElement("p");
+    p.textContent = course.description || "";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lesson-btn";
+    btn.textContent = "ເບິ່ງບົດຮຽນ →";
+    btn.addEventListener("click", () => {
+      openCourseLessonsFromDB(course.id, course.title);
+    });
+
+    article.append(h3, p, btn);
+    coursesContainer.appendChild(article);
+  });
+
+  const searchEl = document.getElementById("searchInput");
+  if (searchEl) {
+    searchEl.dispatchEvent(new Event("input"));
+  }
+}
+
+async function openCourseLessonsFromDB(courseId, courseTitle) {
+  const section = document.getElementById("lessonContent");
+  const titleEl = document.getElementById("lessonTitle");
+  const bodyEl = document.getElementById("lessonBody");
+  if (!section || !titleEl || !bodyEl) return;
+
+  titleEl.textContent = courseTitle;
+  bodyEl.textContent = "ກຳລັງໂຫຼດບົດຮຽນ...";
+  section.style.display = "block";
+  section.scrollIntoView({ behavior: "smooth" });
+
+  const { data: lessons, error } = await supabaseClient
+    .from("learning_lessons")
+    .select("id, title, content, access_level, sort_order")
+    .eq("course_id", courseId)
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    bodyEl.textContent = "ໂຫຼດບົດຮຽນບໍ່ສຳເລັດ: " + error.message;
+    console.error("Error loading lessons:", error.message);
+    return;
+  }
+
+  bodyEl.replaceChildren();
+
+  if (!lessons || lessons.length === 0) {
+    bodyEl.textContent = "ຍັງບໍ່ມີບົດຮຽນໃນຄອສນີ້";
+    return;
+  }
+
+  const navWrap = document.createElement("div");
+  const viewer = document.createElement("div");
+  viewer.className = "lesson-topic";
+  viewer.style.display = "block";
+
+  lessons.forEach((lesson) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent =
+      lesson.sort_order +
+      ". " +
+      lesson.title +
+      (lesson.access_level === "premium" ? " ⭐ (Premium)" : "");
+
+    btn.addEventListener("click", () => {
+      viewer.replaceChildren();
+
+      const h3 = document.createElement("h3");
+      h3.textContent = lesson.title;
+
+      const p = document.createElement("p");
+      p.style.whiteSpace = "pre-line";
+      p.textContent = lesson.content || "";
+
+      viewer.append(h3, p);
+    });
+
+    navWrap.appendChild(btn);
+  });
+
+  bodyEl.append(navWrap, document.createElement("hr"), viewer);
+
+  const firstBtn = navWrap.querySelector("button");
+  if (firstBtn) firstBtn.click();
+}
+
+if (!document.body.classList.contains("admin-page")) {
+  loadCoursesFromDB();
 }
