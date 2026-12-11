@@ -97,7 +97,50 @@ async function loadCoursesFromDB() {
 
   bindCourseSearch();
 }
+// Map ຊື່ເກົ່າຈາກປຸ່ມໃນ index.html ໄປຫາ slug ຫຼື ຄຳຄົ້ນໃນ learning_courses
+const LEGACY_COURSE_MAP = {
+  computer: { slug: "computer-basic", keyword: "computer" },
+  network: { slug: "network-basic", keyword: "network" },
+  router: { slug: "router-wifi", keyword: "router" },
+  support: { slug: "it-support", keyword: "support" },
+  python: { slug: "python-basic", keyword: "python" },
+  web: { slug: "web-development", keyword: "web" }
+};
 
+window.openLesson = async function (courseKey) {
+  const section = document.getElementById("lessonContent");
+  const titleEl = document.getElementById("lessonTitle");
+  const bodyEl = document.getElementById("lessonBody");
+  if (!section || !titleEl || !bodyEl) return;
+
+  titleEl.textContent = "ກຳລັງໂຫຼດບົດຮຽນ...";
+  bodyEl.textContent = "ກຳລັງເຊື່ອມຕໍ່ຖານຂໍ້ມູນ...";
+  section.style.display = "block";
+  section.scrollIntoView({ behavior: "smooth" });
+
+  const { data: courses, error } = await supabaseClient
+    .from("learning_courses")
+    .select("id, title, slug")
+    .eq("is_published", true);
+
+  if (error || !courses || courses.length === 0) {
+    titleEl.textContent = "ບໍ່ພົບຂໍ້ມູນບົດຮຽນ";
+    bodyEl.textContent = error
+      ? "ໂຫຼດຂໍ້ມູນບໍ່ສຳເລັດ: " + error.message
+      : "ຍັງບໍ່ມີ Course ທີ່ເຜີຍແຜ່ໃນຖານຂໍ້ມູນ";
+    return;
+  }
+
+  const mapped = LEGACY_COURSE_MAP[courseKey];
+  const matched =
+    courses.find((c) => mapped && c.slug === mapped.slug) ||
+    courses.find((c) =>
+      (c.title || "").toLowerCase().includes((mapped?.keyword || courseKey || "").toLowerCase())
+    ) ||
+    courses[0];
+
+  await openCourseLessonsFromDB(matched.id, matched.title);
+};
 async function openCourseLessonsFromDB(courseId, courseTitle) {
   const section = document.getElementById("lessonContent");
   const titleEl = document.getElementById("lessonTitle");
