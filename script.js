@@ -706,7 +706,7 @@ window.showForgotPassword = async function () {
   message.textContent = "ກຳລັງສົ່ງລິ້ງ...";
 
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://lao-it-learning.sattasine.workers.dev"
+    redirectTo: "https://sattasine.github.io/lao-it-learning/"
   });
 
   if (error) {
