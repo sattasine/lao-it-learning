@@ -37,24 +37,28 @@ bindCourseSearch();
 // LOAD COURSES & LESSONS FROM SUPABASE
 // ================================
 async function hasActivePremium() {
-  const { data: { user }, error } = await supabaseClient.auth.getUser();
-  if (error || !user) return false;
+  try {
+    const { data: { user }, error } = await supabaseClient.auth.getUser();
+    if (error || !user) return false;
 
-  const { data, error: reqError } = await supabaseClient
-    .from("premium_payment_requests")
-    .select("status, expires_at")
-    .eq("user_id", user.id)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false });
+    const { data, error: reqError } = await supabaseClient
+      .from("premium_payment_requests")
+      .select("status, expires_at")
+      .eq("user_id", user.id)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false });
 
-  if (reqError || !data) return false;
+    if (reqError || !data) return false;
 
-  const now = new Date();
-  return data.some(
-    (item) => item.expires_at && new Date(item.expires_at) > now
-  );
+    const now = new Date();
+    return data.some(
+      (item) => item.expires_at && new Date(item.expires_at) > now
+    );
+  } catch (err) {
+    console.error("hasActivePremium failed:", err);
+    return false;
+  }
 }
-
 async function loadCoursesFromDB() {
   const coursesContainer = document.querySelector("#courses .courses");
   if (!coursesContainer) return;
