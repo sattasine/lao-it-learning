@@ -184,7 +184,8 @@ async function openCourseLessonsFromDB(courseId, courseTitle) {
   viewer.style.display = "block";
 
   lessons.forEach((lesson) => {
-    const isLocked = lesson.access_level === "premium" && !isPremiumUser;
+    const isPremiumLesson = lesson.access_level === "premium";
+    const isLocked = isPremiumLesson && !isPremiumUser;
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -192,11 +193,16 @@ async function openCourseLessonsFromDB(courseId, courseTitle) {
       lesson.sort_order +
       ". " +
       lesson.title +
-      (lesson.access_level === "premium"
+      (isPremiumLesson
         ? isLocked
           ? " 🔒 (Premium)"
           : " ⭐ (Premium)"
         : "");
+
+    if (isLocked) {
+      btn.disabled = true;
+      btn.title = "ສະເພາະສະມາຊິກ Premium — ກະລຸນາ Login ແລະ ສະໝັກ Premium";
+    }
 
     btn.addEventListener("click", function () {
       viewer.replaceChildren();
@@ -208,19 +214,20 @@ async function openCourseLessonsFromDB(courseId, courseTitle) {
       if (isLocked) {
         const lockMsg = document.createElement("p");
         lockMsg.textContent =
-          "ບົດຮຽນນີ້ສະເພາະສະມາຊິກ Premium — ກະລຸນາ Login ແລະ ສະໝັກ Premium ກ່ອນເຂົ້າເບິ່ງເນື້ອຫາ.";
+          "🔒 ບົດຮຽນນີ້ສະເພາະສະມາຊິກ Premium — ກະລຸນາ Login ແລະ ສະໝັກ Premium ກ່ອນເຂົ້າເບິ່ງເນື້ອຫາ.";
 
         const premLink = document.createElement("a");
         premLink.href = "premium.html";
         premLink.textContent = "⭐ ໄປໜ້າສະໝັກ Premium";
 
         viewer.append(lockMsg, premLink);
-      } else {
-        const p = document.createElement("p");
-        p.style.whiteSpace = "pre-line";
-        p.textContent = lesson.content || "";
-        viewer.appendChild(p);
+        return;
       }
+
+      const p = document.createElement("p");
+      p.style.whiteSpace = "pre-line";
+      p.textContent = lesson.content || "";
+      viewer.appendChild(p);
     });
 
     buttonsWrap.appendChild(btn);
