@@ -38,8 +38,18 @@ bindCourseSearch();
 // ================================
 async function hasActivePremium() {
   try {
-    const { data: { user }, error } = await supabaseClient.auth.getUser();
-    if (error || !user) return false;
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+    if (sessionError || !sessionData?.session?.user) {
+      return false;
+    }
+
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+    const user = userData?.user;
+    if (userError || !user || !user.id) {
+      return false;
+    }
 
     const { data, error: reqError } = await supabaseClient
       .from("premium_payment_requests")
@@ -48,7 +58,9 @@ async function hasActivePremium() {
       .eq("status", "approved")
       .order("created_at", { ascending: false });
 
-    if (reqError || !data) return false;
+    if (reqError || !Array.isArray(data) || data.length === 0) {
+      return false;
+    }
 
     const now = new Date();
     return data.some(
