@@ -1,19 +1,32 @@
-const adminLoginBtn = document.getElementById("adminLoginBtn");
 const adminLogoutBtn = document.getElementById("adminLogoutBtn");
 const adminMessage = document.getElementById("adminMessage");
 const adminPanel = document.getElementById("adminPanel");
 const requestList = document.getElementById("requestList");
 const refreshRequests = document.getElementById("refreshRequests");
+const studentSearchInput = document.getElementById("studentSearch");
 
-async function checkAdmin() {
-  const { data: { user }, error } =
-    await supabaseClient.auth.getUser();
+const lessonCourse = document.getElementById("lessonCourse");
+const lessonMessage = document.getElementById("lessonMessage");
+const lessonList = document.getElementById("lessonList");
+const lessonForm = document.getElementById("lessonForm");
+const cancelLessonEditBtn = document.getElementById("cancelLessonEdit");
+
+let currentStatusFilter = "all";
+let currentSearchKeyword = "";
+let cachedAdmin = null;
+
+async function checkAdmin(force = false) {
+  if (!force && cachedAdmin) {
+    return true;
+  }
+
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
 
   if (error || !user) {
+    cachedAdmin = null;
     adminPanel.hidden = true;
-    adminLogoutBtn.hidden = true;
-    adminMessage.textContent =
-      "ກະລຸນາ Login ຜ່ານໜ້ານັກຮຽນກ່ອນ";
+    if (adminLogoutBtn) adminLogoutBtn.hidden = true;
+    adminMessage.textContent = "ກະລຸນາ Login ຜ່ານໜ້ານັກຮຽນກ່ອນ";
     return false;
   }
 
@@ -24,20 +37,47 @@ async function checkAdmin() {
     .maybeSingle();
 
   if (roleError || !data) {
+    cachedAdmin = null;
     adminPanel.hidden = true;
-    adminLogoutBtn.hidden = true;
-    adminMessage.textContent =
-      "ບັນຊີນີ້ບໍ່ມີສິດ Admin";
+    if (adminLogoutBtn) adminLogoutBtn.hidden = true;
+    adminMessage.textContent = "ບັນຊີນີ້ບໍ່ມີສິດ Admin";
     return false;
   }
 
-  adminLogoutBtn.hidden = false;
+  cachedAdmin = user;
+  if (adminLogoutBtn) adminLogoutBtn.hidden = false;
   adminPanel.hidden = false;
-  adminMessage.textContent = "Login Admin ສຳເລັດ";
-
+  adminMessage.textContent = "Login Admin ສຳເລັດ (" + (user.email || user.id) + ")";
   return true;
 }
 
+function applyRequestFilters() {
+  const cards = document.querySelectorAll("#requestList .admin-request-card");
+
+  cards.forEach((card) => {
+    const cardStatus = (card.dataset.status || "").trim().toLowerCase();
+    const studentName = (card.dataset.studentName || "").trim().toLowerCase();
+
+    const matchesStatus =
+      currentStatusFilter === "all" || cardStatus === currentStatusFilter;
+    const matchesSearch =
+      !currentSearchKeyword || studentName.includes(currentSearchKeyword);
+
+    card.style.display = matchesStatus && matchesSearch ? "" : "none";
+  });
+}
+
+window.filterRequests = function (status) {
+  currentStatusFilter = (status || "all").trim().toLowerCase();
+  applyRequestFilters();
+};
+
+if (studentSearchInput) {
+  studentSearchInput.addEventListener("input", function () {
+    currentSearchKeyword = this.value.trim().toLowerCase();
+    applyRequestFilters();
+  });
+}
 
 async function loadPremiumRequests() {
   if (!(await checkAdmin())) return;
@@ -54,81 +94,69 @@ async function loadPremiumRequests() {
     console.error(error);
     return;
   }
-  // ດຶງຊື່ນັກຮຽນ
-const userIds = [
-  ...new Set(data.map(item => item.user_id).filter(Boolean))
-];
 
-let studentNames = new Map();
+  const requests = data || [];
+  const userIds = [...new Set(requests.map((item) => item.user_id).filter(Boolean))];
 
-if (userIds.length > 0) {
-  const { data: studentsData, error: studentsError } =
-    await supabaseClient
+  let studentNames = new Map();
+
+  if (userIds.length > 0) {
+    const { data: studentsData, error: studentsError } = await supabaseClient
       .from("students")
       .select("id, full_name")
       .in("id", userIds);
 
-  if (studentsError) {
-    console.error("Student lookup error:", studentsError);
-  } else {
-    studentNames = new Map(
-      studentsData.map(student => [
-        student.id,
-        student.full_name
-      ])
-    );
+    if (studentsError) {
+      console.error("Student lookup error:", studentsError);
+    } else if (studentsData) {
+      studentNames = new Map(
+        studentsData.map((student) => [student.id, student.full_name])
+      );
+    }
   }
-}
-  
-  // ຄຳນວນຈຳນວນຄຳຂໍ
-  document.getElementById("totalRequests").textContent =
-    data.length;
 
+  document.getElementById("totalRequests").textContent = requests.length;
   document.getElementById("pendingRequests").textContent =
-    data.filter(item => item.status === "pending").length;
-
+    requests.filter((item) => item.status === "pending").length;
   document.getElementById("approvedRequests").textContent =
-    data.filter(item => item.status === "approved").length;
-
+    requests.filter((item) => item.status === "approved").length;
   document.getElementById("rejectedRequests").textContent =
-    data.filter(item => item.status === "rejected").length;
+    requests.filter((item) => item.status === "rejected").length;
 
   requestList.replaceChildren();
 
-  if (!data || data.length === 0) {
+  if (requests.length === 0) {
     requestList.textContent = "ບໍ່ມີລາຍການ";
     return;
   }
 
-  for (const item of data) {
+  for (const item of requests) {
     const card = document.createElement("div");
     card.className = "admin-request-card";
-    card.dataset.status = item.status;
+    card.dataset.status = item.status || "";
 
-    const studentName =
-  studentNames.get(item.user_id) ||
-  "ບໍ່ພົບຊື່ນັກຮຽນ";
-card.dataset.studentName =
-  studentName.toLowerCase();
-    
-const info = document.createElement("p");
-info.textContent =
-  "ນັກຮຽນ: " + studentName +
-  " | ຈຳນວນ: " + item.amount_lak +
-  " ກີບ | ສະຖານະ: " + item.status;
+    const studentName = studentNames.get(item.user_id) || "ບໍ່ພົບຊື່ນັກຮຽນ";
+    card.dataset.studentName = studentName.toLowerCase();
+
+    const info = document.createElement("p");
+    info.textContent =
+      "ນັກຮຽນ: " +
+      studentName +
+      " | ຈຳນວນ: " +
+      item.amount_lak +
+      " ກີບ | ສະຖານະ: " +
+      item.status;
 
     const date = document.createElement("p");
     date.textContent =
-      "ວັນທີສົ່ງ: " +
-      new Date(item.created_at).toLocaleString();
+      "ວັນທີສົ່ງ: " + new Date(item.created_at).toLocaleString();
 
     card.append(info, date);
 
     if (item.proof_path) {
-      const { data: imageData, error: imageError } =
-        await supabaseClient.storage
-          .from("premium-payment-proofs")
-          .createSignedUrl(item.proof_path, 300);
+      const { data: imageData, error: imageError } = await supabaseClient.storage
+        .from("premium-payment-proofs")
+        .createSignedUrl(item.proof_path, 300);
 
       if (!imageError && imageData?.signedUrl) {
         const link = document.createElement("a");
@@ -143,41 +171,43 @@ info.textContent =
     if (item.status === "pending") {
       const approveBtn = document.createElement("button");
       approveBtn.textContent = "ອະນຸມັດ";
+      approveBtn.className = "btn-approve";
 
       approveBtn.addEventListener("click", async () => {
         if (!confirm("ຢືນຢັນວ່າກວດການຊຳລະແລ້ວບໍ?")) return;
 
-        const { error } = await supabaseClient.rpc(
+        const { error: rpcError } = await supabaseClient.rpc(
           "approve_premium_request",
           { request_id: item.id }
         );
 
-        if (error) {
+        if (rpcError) {
           alert("ອະນຸມັດບໍ່ສຳເລັດ");
-          console.error(error);
+          console.error(rpcError);
         } else {
           alert("ອະນຸມັດສຳເລັດ");
-          loadPremiumRequests();
+          await loadPremiumRequests();
         }
       });
 
       const rejectBtn = document.createElement("button");
       rejectBtn.textContent = "ປະຕິເສດ";
+      rejectBtn.className = "btn-reject";
 
       rejectBtn.addEventListener("click", async () => {
         if (!confirm("ຢືນຢັນການປະຕິເສດບໍ?")) return;
 
-        const { error } = await supabaseClient.rpc(
+        const { error: rpcError } = await supabaseClient.rpc(
           "reject_premium_request",
           { request_id: item.id }
         );
 
-        if (error) {
+        if (rpcError) {
           alert("ປະຕິເສດບໍ່ສຳເລັດ");
-          console.error(error);
+          console.error(rpcError);
         } else {
           alert("ປະຕິເສດສຳເລັດ");
-          loadPremiumRequests();
+          await loadPremiumRequests();
         }
       });
 
@@ -186,71 +216,26 @@ info.textContent =
 
     requestList.appendChild(card);
   }
+
+  applyRequestFilters();
 }
-adminLogoutBtn.addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut();
-
-  if (error) {
-    adminMessage.textContent = "Logout ບໍ່ສຳເລັດ";
-    return;
-  }
-
-  window.location.href = "index.html";
-});
-
-refreshRequests.addEventListener("click", loadPremiumRequests);
-
-checkAdmin().then((isAdmin) => {
-  if (isAdmin) {
-    loadPremiumRequests();
-    loadLessons();
-  }
-});
-window.filterRequests = function(status) {
-  const cards = document.querySelectorAll(
-    "#requestList .admin-request-card"
-  );
-
-  cards.forEach(card => {
-    const cardStatus = (card.dataset.status || "").trim().toLowerCase();
-
-    card.style.display =
-      status === "all" || cardStatus === status
-        ? ""
-        : "none";
-  });
-};
-document
-  .getElementById("studentSearch")
-  .addEventListener("input", function() {
-
-    const keyword = this.value
-      .trim()
-      .toLowerCase();
-
-    const cards = document.querySelectorAll(
-      ".admin-request-card"
-    );
-
-    cards.forEach(card => {
-      const studentName =
-        card.dataset.studentName || "";
-
-      card.style.display =
-        studentName.includes(keyword)
-          ? "block"
-          : "none";
-    });
-
-  });
 
 // ================================
 // LESSON MANAGEMENT
 // ================================
 
-const lessonCourse = document.getElementById("lessonCourse");
-const lessonMessage = document.getElementById("lessonMessage");
-const lessonList = document.getElementById("lessonList");
+function resetLessonForm() {
+  lessonForm.reset();
+  document.getElementById("lessonId").value = "";
+  document.getElementById("lessonOrder").value = 1;
+}
+
+if (cancelLessonEditBtn) {
+  cancelLessonEditBtn.addEventListener("click", function () {
+    resetLessonForm();
+    lessonMessage.textContent = "ຍົກເລີກການແກ້ໄຂແລ້ວ";
+  });
+}
 
 async function loadLessonCourses() {
   if (!(await checkAdmin())) return;
@@ -267,6 +252,7 @@ async function loadLessonCourses() {
     return;
   }
 
+  const previousValue = lessonCourse.value;
   lessonCourse.replaceChildren();
 
   const firstOption = document.createElement("option");
@@ -274,27 +260,27 @@ async function loadLessonCourses() {
   firstOption.textContent = "ເລືອກ Course";
   lessonCourse.appendChild(firstOption);
 
-  data.forEach(course => {
+  (data || []).forEach((course) => {
     const option = document.createElement("option");
     option.value = course.id;
     option.textContent = course.title;
     lessonCourse.appendChild(option);
   });
 
-  lessonMessage.textContent = "ໂຫຼດ Course ສຳເລັດ";
+  if (previousValue) {
+    lessonCourse.value = previousValue;
+  }
 }
-loadLessonCourses();
 
-// ================================
-// ADD LESSON
-// ================================
-
-const lessonForm = document.getElementById("lessonForm");
-
-lessonForm.addEventListener("submit", async function(event) {
+lessonForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   if (!(await checkAdmin())) return;
+
+  if (!lessonCourse.value) {
+    lessonMessage.textContent = "ກະລຸນາເລືອກ Course ກ່ອນ";
+    return;
+  }
 
   const lessonId = document.getElementById("lessonId").value;
 
@@ -303,7 +289,7 @@ lessonForm.addEventListener("submit", async function(event) {
     title: document.getElementById("lessonTitle").value.trim(),
     content: document.getElementById("lessonContent").value.trim(),
     access_level: document.getElementById("lessonAccess").value,
-    sort_order: Number(document.getElementById("lessonOrder").value),
+    sort_order: Number(document.getElementById("lessonOrder").value) || 1,
     is_published: true
   };
 
@@ -330,16 +316,9 @@ lessonForm.addEventListener("submit", async function(event) {
     ? "ແກ້ໄຂບົດຮຽນສຳເລັດ"
     : "ເພີ່ມບົດຮຽນສຳເລັດ";
 
-  lessonForm.reset();
-  document.getElementById("lessonId").value = "";
-  document.getElementById("lessonOrder").value = 1;
-
+  resetLessonForm();
   await loadLessons();
 });
-
-// ================================
-// LOAD LESSONS
-// ================================
 
 async function loadLessons() {
   if (!(await checkAdmin())) return;
@@ -349,14 +328,14 @@ async function loadLessons() {
   const { data, error } = await supabaseClient
     .from("learning_lessons")
     .select(`
-  id,
-  course_id,
-  title,
-  content,
-  access_level,
-  sort_order,
-  learning_courses(title)
-`)
+      id,
+      course_id,
+      title,
+      content,
+      access_level,
+      sort_order,
+      learning_courses(title)
+    `)
     .order("sort_order");
 
   if (error) {
@@ -365,67 +344,102 @@ async function loadLessons() {
     return;
   }
 
+  const lessons = data || [];
   lessonList.replaceChildren();
 
-  data.forEach(lesson => {
-    const item = document.createElement("div");
-
-    const info = document.createElement("p");
-    info.textContent =
-      lesson.sort_order + ". " +
-      lesson.title + " | " +
-      lesson.access_level.toUpperCase();
-
-    const editBtn = document.createElement("button");
-    editBtn.textContent = "✏️ Edit";
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "🗑️ Delete";
-    deleteBtn.addEventListener("click", async function() {
-
-  const confirmed = confirm(
-    "ທ່ານຕ້ອງການລຶບບົດຮຽນນີ້ບໍ?"
-  );
-
-  if (!confirmed) return;
-
-  if (!(await checkAdmin())) return;
-
-  const { error } = await supabaseClient
-    .from("learning_lessons")
-    .delete()
-    .eq("id", lesson.id);
-
-  if (error) {
-    lessonMessage.textContent = "ລຶບບໍ່ສຳເລັດ";
-    console.error(error);
+  if (lessons.length === 0) {
+    lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
     return;
   }
 
-  lessonMessage.textContent = "ລຶບບົດຮຽນສຳເລັດ";
+  lessons.forEach((lesson) => {
+    const item = document.createElement("div");
+    item.className = "admin-request-card";
 
-  await loadLessons();
-});
-    editBtn.addEventListener("click", function() {
-     document.getElementById("lessonId").value = lesson.id;
-     document.getElementById("lessonTitle").value = lesson.title;
-     document.getElementById("lessonContent").value = lesson.content;
-     document.getElementById("lessonAccess").value = lesson.access_level;
-     document.getElementById("lessonOrder").value = lesson.sort_order;
+    const courseTitle = lesson.learning_courses?.title
+      ? " [" + lesson.learning_courses.title + "]"
+      : "";
 
-    lessonCourse.value = String(lesson.course_id);
-    lessonMessage.textContent =
-        "ກຳລັງແກ້ໄຂ: " + lesson.title;
+    const info = document.createElement("p");
+    info.textContent =
+      lesson.sort_order +
+      ". " +
+      lesson.title +
+      courseTitle +
+      " | " +
+      (lesson.access_level || "").toUpperCase();
 
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.textContent = "✏️ Edit";
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn-reject";
+    deleteBtn.textContent = "🗑️ Delete";
+
+    deleteBtn.addEventListener("click", async function () {
+      const confirmed = confirm("ທ່ານຕ້ອງການລຶບບົດຮຽນນີ້ບໍ?");
+      if (!confirmed) return;
+
+      if (!(await checkAdmin())) return;
+
+      const { error: deleteError } = await supabaseClient
+        .from("learning_lessons")
+        .delete()
+        .eq("id", lesson.id);
+
+      if (deleteError) {
+        lessonMessage.textContent = "ລຶບບໍ່ສຳເລັດ";
+        console.error(deleteError);
+        return;
+      }
+
+      lessonMessage.textContent = "ລຶບບົດຮຽນສຳເລັດ";
+      await loadLessons();
+    });
+
+    editBtn.addEventListener("click", function () {
+      document.getElementById("lessonId").value = lesson.id;
+      document.getElementById("lessonTitle").value = lesson.title;
+      document.getElementById("lessonContent").value = lesson.content;
+      document.getElementById("lessonAccess").value = lesson.access_level;
+      document.getElementById("lessonOrder").value = lesson.sort_order;
+      lessonCourse.value = String(lesson.course_id);
+      lessonMessage.textContent = "ກຳລັງແກ້ໄຂ: " + lesson.title;
       document.getElementById("lessonContent").focus();
     });
 
     item.append(info, editBtn, deleteBtn);
     lessonList.appendChild(item);
   });
-
-  if (data.length === 0) {
-    lessonList.textContent = "ຍັງບໍ່ມີບົດຮຽນ";
-  }
 }
-// LOAD LESSONS WHEN ADMIN PAGE OPENS
-loadLessons();
+
+if (adminLogoutBtn) {
+  adminLogoutBtn.addEventListener("click", async () => {
+    cachedAdmin = null;
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+      adminMessage.textContent = "Logout ບໍ່ສຳເລັດ";
+      return;
+    }
+
+    window.location.href = "index.html";
+  });
+}
+
+if (refreshRequests) {
+  refreshRequests.addEventListener("click", loadPremiumRequests);
+}
+
+// ເລີ່ມຕົ້ນໂຫຼດຂໍ້ມູນເມື່ອເປີດໜ້າ Admin
+checkAdmin(true).then(async (isAdmin) => {
+  if (isAdmin) {
+    await Promise.all([
+      loadPremiumRequests(),
+      loadLessonCourses(),
+      loadLessons()
+    ]);
+  }
+});
